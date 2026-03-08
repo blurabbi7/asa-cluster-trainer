@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASA Cluster CLI Trainer — CCIE Security</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff41;
+    --green-dim: #00aa2a;
+    --green-dark: #003d0e;
+    --amber: #ffb700;
+    --red: #ff3b3b;
+    --blue: #00cfff;
+    --bg: #020c04;
+    --bg2: #040f06;
+    --panel: #060e07;
+    --border: #0a2a0e;
+    --text: #b8f5c2;
+    --text-dim: #4a7a52;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* CRT scanline overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* Phosphor glow on body */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% 40%, rgba(0,60,20,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  #app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 260px 1fr;
+    height: 100vh;
+    gap: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    grid-column: 1 / -1;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    border: 2px solid var(--green);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--green);
+    box-shadow: 0 0 12px rgba(0,255,65,0.4);
+    letter-spacing: 1px;
+  }
+
+  .logo-text h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(0,255,65,0.5);
+  }
+
+  .logo-text p {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 20px;
+    font-size: 11px;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-val {
+    display: block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: var(--amber);
+    text-shadow: 0 0 8px rgba(255,183,0,0.5);
+  }
+
+  .stat-lbl {
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-size: 9px;
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  aside::-webkit-scrollbar { width: 4px; }
+  aside::-webkit-scrollbar-track { background: var(--bg); }
+  aside::-webkit-scrollbar-thumb { background: var(--green-dark); }
+
+  .sidebar-section {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+  }
+
+  .sidebar-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    padding: 0 14px 8px;
+  }
+
+  .scenario-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-left: 3px solid transparent;
+    padding: 8px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+
+  .scenario-btn:hover {
+    color: var(--green);
+    background: rgba(0,255,65,0.04);
+    border-left-color: var(--green-dim);
+  }
+
+  .scenario-btn.active {
+    color: var(--green);
+    background: rgba(0,255,65,0.07);
+    border-left-color: var(--green);
+  }
+
+  .scenario-btn .s-num {
+    color: var(--amber);
+    font-size: 9px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .scenario-btn.done .s-num::after { content: ' ✓'; color: var(--green); }
+
+  .cmd-ref-item {
+    padding: 5px 14px;
+    font-size: 10px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.1s;
+  }
+
+  .cmd-ref-item:hover {
+    color: var(--green);
+    border-left-color: var(--green-dim);
+    background: rgba(0,255,65,0.03);
+  }
+
+  .cmd-ref-item code {
+    color: var(--blue);
+    font-size: 10px;
+  }
+
+  /* ── Main terminal area ── */
+  main {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+    background: var(--bg2);
+  }
+
+  /* Objective bar */
+  #objective-bar {
+    background: rgba(0,30,10,0.8);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 11px;
+  }
+
+  .obj-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    color: var(--amber);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  #objective-text { color: var(--text); line-height: 1.5; }
+
+  .obj-steps {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .obj-step {
+    background: var(--green-dark);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-size: 10px;
+    color: var(--text-dim);
+    transition: all 0.3s;
+  }
+
+  .obj-step.done {
+    background: rgba(0,255,65,0.12);
+    border-color: var(--green-dim);
+    color: var(--green);
+  }
+
+  /* Terminal output */
+  #terminal-output {
+    overflow-y: auto;
+    padding: 12px 16px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  #terminal-output::-webkit-scrollbar { width: 4px; }
+  #terminal-output::-webkit-scrollbar-track { background: var(--bg); }
+  #terminal-output::-webkit-scrollbar-thumb { background: var(--green-dark); }
+
+  .line { display: block; word-break: break-all; }
+  .line.prompt-line { color: var(--green); }
+  .line.output { color: var(--text-dim); }
+  .line.success { color: var(--green); }
+  .line.error { color: var(--red); }
+  .line.warning { color: var(--amber); }
+  .line.info { color: var(--blue); }
+  .line.comment { color: #2a5a30; font-style: italic; }
+  .line.banner {
+    color: var(--green);
+    text-shadow: 0 0 8px rgba(0,255,65,0.4);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .typed-cmd { color: var(--text); }
+
+  /* Input row */
+  #input-row {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #prompt-label {
+    color: var(--green);
+    white-space: nowrap;
+    font-size: 12px;
+    text-shadow: 0 0 6px rgba(0,255,65,0.4);
+    min-width: 0;
+  }
+
+  #cmd-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    caret-color: var(--green);
+  }
+
+  #hint-text {
+    font-size: 10px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    opacity: 0.6;
+  }
+
+  /* Completion popup */
+  #autocomplete-box {
+    display: none;
+    position: fixed;
+    background: var(--panel);
+    border: 1px solid var(--green-dim);
+    border-radius: 4px;
+    padding: 4px 0;
+    z-index: 500;
+    min-width: 280px;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+  }
+
+  .ac-item {
+    padding: 4px 12px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .ac-item:hover, .ac-item.selected { background: rgba(0,255,65,0.1); color: var(--green); }
+  .ac-item code { color: var(--blue); font-size: 10px; margin-left: 8px; }
+
+  /* Progress bar */
+  .progress-ring { display: inline-flex; align-items: center; gap: 6px; }
+  #prog-bar {
+    width: 120px; height: 4px;
+    background: var(--green-dark);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  #prog-fill {
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  /* Animations */
+  @keyframes blink { 50% { opacity: 0; } }
+  .cursor { animation: blink 1s step-end infinite; }
+
+  @keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform:none; } }
+  .line { animation: fadeIn 0.1s ease; }
+
+  @keyframes glitch {
+    0%,100% { transform: none; }
+    33% { transform: translateX(-2px) skewX(-1deg); }
+    66% { transform: translateX(2px) skewX(1deg); }
+  }
+
+  .glitch { animation: glitch 0.15s ease; }
+
+  /* Mode badge */
+  .mode-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+  .mode-badge.priv { border-color: var(--amber); color: var(--amber); }
+  .mode-badge.config { border-color: var(--green); color: var(--green); }
+  .mode-badge.user { border-color: var(--text-dim); color: var(--text-dim); }
+
+  /* Tooltip */
+  #tooltip {
+    position: fixed;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 10px;
+    color: var(--text);
+    pointer-events: none;
+    z-index: 600;
+    display: none;
+    max-width: 260px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">ASA</div>
+      <div class="logo-text">
+        <h1>CLUSTER TRAINER</h1>
+        <p>CCIE SECURITY · CLI PRACTICE LAB</p>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat">
+        <span class="stat-val" id="score-val">0</span>
+        <span class="stat-lbl">SCORE</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="streak-val">0</span>
+        <span class="stat-lbl">STREAK</span>
+      </div>
+      <div class="stat">
+        <span class="stat-val" id="cmds-val">0</span>
+        <span class="stat-lbl">CMDS</span>
+      </div>
+      <div class="stat">
+        <div class="progress-ring">
+          <div id="prog-bar"><div id="prog-fill"></div></div>
+          <span id="prog-pct" style="font-size:11px;color:var(--text-dim)">0%</span>
+        </div>
+        <span class="stat-lbl">PROGRESS</span>
+      </div>
+    </div>
+    <span id="mode-badge" class="mode-badge user">USER MODE</span>
+  </header>
+
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-title">SCENARIOS</div>
+      <button class="scenario-btn active" id="sc-0" onclick="loadScenario(0)">
+        <span class="s-num">LAB 01</span>Bootstrap Cluster Master
+      </button>
+      <button class="scenario-btn" id="sc-1" onclick="loadScenario(1)">
+        <span class="s-num">LAB 02</span>Add Cluster Member Unit
+      </button>
+      <button class="scenario-btn" id="sc-2" onclick="loadScenario(2)">
+        <span class="s-num">LAB 03</span>CCL Interface Config
+      </button>
+      <button class="scenario-btn" id="sc-3" onclick="loadScenario(3)">
+        <span class="s-num">LAB 04</span>Cluster Health &amp; Verify
+      </button>
+      <button class="scenario-btn" id="sc-4" onclick="loadScenario(4)">
+        <span class="s-num">LAB 05</span>Spanned EtherChannel
+      </button>
+      <button class="scenario-btn" id="sc-5" onclick="loadScenario(5)">
+        <span class="s-num">LAB 06</span>Individual Interface Mode
+      </button>
+      <button class="scenario-btn" id="sc-6" onclick="loadScenario(6)">
+        <span class="s-num">LAB 07</span>Site-to-Site VPN on Cluster
+      </button>
+      <button class="scenario-btn" id="sc-7" onclick="loadScenario(7)">
+        <span class="s-num">LAB 08</span>Troubleshoot &amp; Debug
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">QUICK REFERENCE</div>
+      <div class="cmd-ref-item" onclick="insertCmd('cluster group ASACLUSTER')">cluster group <code>name</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('local-unit ASA1')">local-unit <code>name</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('cluster-interface port-channel1 ip 192.168.1.1 255.255.255.0')">cluster-interface <code>port ip mask</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('priority 1')">priority <code>0-100</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('key cisco123')">key <code>secret</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('enable noconfirm')">enable noconfirm</div>
+      <div class="cmd-ref-item" onclick="insertCmd('interface GigabitEthernet0/8')">interface <code>Gig0/8</code></div>
+      <div class="cmd-ref-item" onclick="insertCmd('channel-group 1 mode active')">channel-group <code>n</code> mode active</div>
+      <div class="cmd-ref-item" onclick="insertCmd('show cluster info')">show cluster info</div>
+      <div class="cmd-ref-item" onclick="insertCmd('show cluster history')">show cluster history</div>
+      <div class="cmd-ref-item" onclick="insertCmd('show running-config cluster')">show running-config cluster</div>
+      <div class="cmd-ref-item" onclick="insertCmd('debug cluster')">debug cluster</div>
+      <div class="cmd-ref-item" onclick="insertCmd('cluster master unit ASA1')">cluster master unit <code>name</code></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">KEYBOARD SHORTCUTS</div>
+      <div class="cmd-ref-item">↑ / ↓ — History</div>
+      <div class="cmd-ref-item">TAB — Autocomplete</div>
+      <div class="cmd-ref-item">? — Context help</div>
+      <div class="cmd-ref-item">Ctrl+C — Abort</div>
+      <div class="cmd-ref-item">Ctrl+L — Clear screen</div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="objective-bar">
+      <div class="obj-label">▸ CURRENT OBJECTIVE</div>
+      <div id="objective-text">Loading scenario...</div>
+      <div id="obj-steps" class="obj-steps"></div>
+    </div>
+    <div id="terminal-output"></div>
+    <div id="input-row">
+      <span id="prompt-label">ciscoasa&gt;</span>
+      <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" autofocus placeholder="type command...">
+      <span id="hint-text"></span>
+    </div>
+  </main>
+
+</div>
+
+<div id="autocomplete-box"></div>
+<div id="tooltip"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+const STATE = {
+  mode: 'user',           // user | privileged | config | config-if | cluster-group
+  hostname: 'ciscoasa',
+  currentIf: '',
+  clusterGroup: '',
+  score: 0,
+  streak: 0,
+  cmdCount: 0,
+  history: [],
+  histIdx: -1,
+  scenario: 0,
+  completedScenarios: new Set(),
+  stepsDone: new Set(),
+  runningConfig: {
+    cluster: {},
+    interfaces: {},
+    portchannels: {}
+  }
+};
+
+// ═══════════════════════════════════════════════════
+//  SCENARIOS
+// ═══════════════════════════════════════════════════
+const SCENARIOS = [
+  {
+    title: "Bootstrap the Cluster Master Unit",
+    objective: "Configure ASA1 as the cluster master. Set the cluster group name, local-unit name, CCL interface, priority, authentication key, and enable the cluster.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode === 'privileged' || s.mode === 'config' },
+      { id: 'conf_t', label: 'Enter global config', check: s => s.mode === 'config' || s.mode === 'cluster-group' },
+      { id: 'cluster_group', label: 'Create cluster group ASACLUSTER', check: s => s.runningConfig.cluster.group === 'ASACLUSTER' },
+      { id: 'local_unit', label: 'Set local-unit ASA1', check: s => s.runningConfig.cluster.localUnit === 'ASA1' },
+      { id: 'ccl_ip', label: 'Set cluster-interface Port-channel1', check: s => !!s.runningConfig.cluster.cclIp },
+      { id: 'priority', label: 'Set priority 1', check: s => s.runningConfig.cluster.priority === '1' },
+      { id: 'key', label: 'Set authentication key', check: s => !!s.runningConfig.cluster.key },
+      { id: 'cluster_enable', label: 'Enable the cluster (enable noconfirm)', check: s => s.runningConfig.cluster.enabled === true },
+    ]
+  },
+  {
+    title: "Add a Cluster Member Unit",
+    objective: "Configure a second ASA unit to join the existing cluster ASACLUSTER. The slave uses priority 10, local-unit name ASA2, and the same CCL subnet.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode !== 'user' },
+      { id: 'cluster_group', label: 'Create cluster group ASACLUSTER', check: s => s.runningConfig.cluster.group === 'ASACLUSTER' },
+      { id: 'local_unit', label: 'Set local-unit ASA2', check: s => s.runningConfig.cluster.localUnit === 'ASA2' },
+      { id: 'ccl_ip', label: 'Set cluster-interface Port-channel1', check: s => !!s.runningConfig.cluster.cclIp },
+      { id: 'priority_slave', label: 'Set priority 10 (slave)', check: s => s.runningConfig.cluster.priority === '10' },
+      { id: 'key', label: 'Set authentication key', check: s => !!s.runningConfig.cluster.key },
+      { id: 'cluster_enable', label: 'Enable cluster', check: s => s.runningConfig.cluster.enabled === true },
+    ]
+  },
+  {
+    title: "Configure Cluster Control Link (CCL)",
+    objective: "Set up the physical CCL EtherChannel. Configure GigabitEthernet0/8 in channel-group 1, then configure Port-channel1 with MTU 1600 and no shutdown.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode !== 'user' },
+      { id: 'int_gig', label: 'Enter interface Gig0/8', check: s => s.currentIf === 'GigabitEthernet0/8' },
+      { id: 'channel', label: 'Set channel-group 1 mode active', check: s => !!s.runningConfig.interfaces['GigabitEthernet0/8']?.channelGroup },
+      { id: 'int_po1', label: 'Enter interface Port-channel1', check: s => s.currentIf === 'Port-channel1' },
+      { id: 'mtu', label: 'Set MTU 1600', check: s => s.runningConfig.interfaces['Port-channel1']?.mtu === '1600' },
+      { id: 'no_shut', label: 'No shutdown on Port-channel1', check: s => s.runningConfig.interfaces['Port-channel1']?.shutdown === false },
+    ]
+  },
+  {
+    title: "Verify Cluster Health",
+    objective: "Use show commands to verify cluster status, member list, and configuration. Practice all key verification commands.",
+    steps: [
+      { id: 'show_info', label: 'show cluster info', check: s => s._lastShow === 'cluster_info' },
+      { id: 'show_hist', label: 'show cluster history', check: s => s._lastShow === 'cluster_history' },
+      { id: 'show_run', label: 'show running-config cluster', check: s => s._lastShow === 'run_cluster' },
+      { id: 'show_iface', label: 'show interface Port-channel1', check: s => s._lastShow === 'iface_po1' },
+      { id: 'show_conn', label: 'show conn count', check: s => s._lastShow === 'conn_count' },
+    ]
+  },
+  {
+    title: "Configure Spanned EtherChannel",
+    objective: "Set up a spanned EtherChannel for data traffic. Configure Gig0/0 and Gig0/1 into Port-channel2, add IP address and nameif OUTSIDE.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode !== 'user' },
+      { id: 'int_g0', label: 'Configure Gig0/0 → channel-group 2', check: s => s.runningConfig.interfaces['GigabitEthernet0/0']?.channelGroup === '2' },
+      { id: 'int_g1', label: 'Configure Gig0/1 → channel-group 2', check: s => s.runningConfig.interfaces['GigabitEthernet0/1']?.channelGroup === '2' },
+      { id: 'int_po2', label: 'Enter Port-channel2.x or Port-channel2', check: s => s.currentIf?.startsWith('Port-channel2') },
+      { id: 'nameif', label: 'Set nameif OUTSIDE', check: s => s.runningConfig.interfaces[s.currentIf]?.nameif === 'OUTSIDE' },
+      { id: 'ip_addr', label: 'Assign IP address', check: s => !!s.runningConfig.interfaces[s.currentIf]?.ip },
+    ]
+  },
+  {
+    title: "Individual Interface Mode",
+    objective: "Switch interface mode from spanned to individual. Set unique IP addresses per cluster unit on the INSIDE interface.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode !== 'user' },
+      { id: 'cluster_group', label: 'Enter cluster group config', check: s => s.mode === 'cluster-group' },
+      { id: 'ind_mode', label: 'Set individual interface mode', check: s => s.runningConfig.cluster.ifaceMode === 'individual' },
+      { id: 'int_inside', label: 'Configure INSIDE interface', check: s => s.runningConfig.interfaces[s.currentIf]?.nameif === 'INSIDE' },
+      { id: 'cluster_pool', label: 'Assign cluster IP pool', check: s => !!s.runningConfig.interfaces[s.currentIf]?.clusterPool },
+    ]
+  },
+  {
+    title: "Site-to-Site VPN on ASA Cluster",
+    objective: "Configure a basic IKEv2 Site-to-Site VPN on a cluster deployment. Enable IKEv2 on OUTSIDE, create crypto policy, and tunnel group.",
+    steps: [
+      { id: 'enable', label: 'Enter enable mode', check: s => s.mode !== 'user' },
+      { id: 'ikev2_enable', label: 'Enable IKEv2 on outside', check: s => s.runningConfig.crypto?.ikev2Outside === true },
+      { id: 'ikev2_policy', label: 'Create IKEv2 policy', check: s => !!s.runningConfig.crypto?.ikev2Policy },
+      { id: 'tunnel_group', label: 'Create tunnel-group', check: s => !!s.runningConfig.tunnelGroup },
+      { id: 'crypto_map', label: 'Apply crypto map to OUTSIDE', check: s => s.runningConfig.crypto?.mapApplied === true },
+    ]
+  },
+  {
+    title: "Troubleshoot Cluster Issues",
+    objective: "Use debug and show commands to diagnose a cluster split-brain scenario. Check cluster history, disable and re-enable the cluster.",
+    steps: [
+      { id: 'show_info', label: 'show cluster info', check: s => s._lastShow === 'cluster_info' },
+      { id: 'debug_cluster', label: 'debug cluster', check: s => s._lastShow === 'debug_cluster' },
+      { id: 'no_enable', label: 'Disable cluster (no enable)', check: s => s.runningConfig.cluster.enabled === false },
+      { id: 're_enable', label: 'Re-enable cluster', check: s => s.runningConfig.cluster.enabled === true },
+      { id: 'cluster_master', label: 'Force master election', check: s => s._lastShow === 'cluster_master' },
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════
+//  COMMAND PROCESSOR
+// ═══════════════════════════════════════════════════
+function processCommand(raw) {
+  const input = raw.trim();
+  if (!input) return;
+
+  STATE.cmdCount++;
+  STATE.history.unshift(input);
+  if (STATE.history.length > 100) STATE.history.pop();
+  STATE.histIdx = -1;
+  document.getElementById('cmds-val').textContent = STATE.cmdCount;
+
+  const tokens = input.toLowerCase().split(/\s+/);
+  const cmd = tokens[0];
+
+  // Echo the prompt + command
+  printLine(`${getPrompt()} ${input}`, 'prompt-line');
+
+  // Route
+  let handled = false;
+
+  // ─── GLOBAL SHORTCUTS ───
+  if (input === '?' || input.endsWith(' ?')) {
+    showContextHelp(input);
+    handled = true;
+  }
+  else if (cmd === 'exit' || cmd === 'end') { handled = cmdExit(tokens); }
+  else if (cmd === 'enable') { handled = cmdEnable(tokens); }
+  else if (cmd === 'disable') { handled = cmdDisable(); }
+  else if (cmd === 'configure' || input === 'conf t' || input === 'config t' || input === 'configure terminal') { handled = cmdConf(tokens); }
+
+  // ─── PRIVILEGED ───
+  else if (STATE.mode === 'privileged' || STATE.mode === 'config' || STATE.mode === 'config-if' || STATE.mode === 'cluster-group') {
+    if (cmd === 'show') { handled = cmdShow(tokens); }
+    else if (cmd === 'debug') { handled = cmdDebug(tokens); }
+    else if (cmd === 'write' || (tokens[0]==='copy' && tokens[1]==='running')) { handled = cmdWrite(); }
+    else if (cmd === 'clear' || (input === '\f')) { handled = cmdClear(); }
+    else if (STATE.mode === 'config' || STATE.mode === 'config-if' || STATE.mode === 'cluster-group') {
+      if (cmd === 'interface') { handled = cmdInterface(tokens); }
+      else if (cmd === 'cluster') { handled = cmdClusterGroup(tokens); }
+      else if (cmd === 'hostname') { handled = cmdHostname(tokens); }
+      else if (cmd === 'nameif') { handled = cmdNameif(tokens); }
+      else if (cmd === 'ip') { handled = cmdIp(tokens); }
+      else if (cmd === 'security-level') { handled = cmdSecLevel(tokens); }
+      else if (cmd === 'channel-group') { handled = cmdChannelGroup(tokens); }
+      else if (cmd === 'mtu') { handled = cmdMtu(tokens); }
+      else if (cmd === 'shutdown' || (tokens[0]==='no' && tokens[1]==='shutdown')) { handled = cmdShutdown(tokens); }
+      else if (cmd === 'speed' || cmd === 'duplex' || cmd === 'description') { handled = cmdIntMisc(tokens); }
+      // cluster-group sub-commands
+      else if (STATE.mode === 'cluster-group') { handled = cmdClusterSub(tokens, raw); }
+      // Crypto / VPN
+      else if (cmd === 'crypto') { handled = cmdCrypto(tokens); }
+      else if (cmd === 'tunnel-group') { handled = cmdTunnelGroup(tokens); }
+      else if (cmd === 'access-list' || cmd === 'access-group' || cmd === 'object') { handled = cmdGenericSave(tokens); }
+      else if (cmd === 'no') { handled = cmdNo(tokens); }
+    }
+  }
+
+  if (!handled) {
+    if (input === 'cls' || input.toLowerCase() === 'clear') { cmdClear(); return; }
+    if (STATE.mode === 'user' && cmd !== 'enable' && cmd !== 'show') {
+      printLine(`% Command not recognized or not available in user EXEC mode.`, 'error');
+      printLine(`  Try 'enable' first.`, 'output');
+    } else {
+      printLine(`% Invalid input detected at '^' marker.`, 'error');
+      printLine(`         ${raw}`, 'output');
+      printLine(`         ${'~'.repeat(raw.length)}^`, 'error');
+    }
+    addStreak(false);
+    return;
+  }
+
+  addStreak(true);
+  checkSteps();
+  updateUI();
+}
+
+// ─── COMMAND HANDLERS ────────────────────────────
+function cmdEnable(tokens) {
+  if (STATE.mode === 'privileged' || STATE.mode === 'config') {
+    printLine(`% Already in privileged mode.`, 'warning');
+    return true;
+  }
+  printLine(`Password: `, 'output');
+  printLine(``, 'output');
+  STATE.mode = 'privileged';
+  printLine(`% Entering privileged EXEC mode.`, 'success');
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdDisable() {
+  STATE.mode = 'user';
+  printLine(`% Returning to user EXEC mode.`, 'output');
+  return true;
+}
+
+function cmdConf(tokens) {
+  if (STATE.mode === 'user') {
+    printLine(`% Authorization failed.`, 'error');
+    return true;
+  }
+  if (STATE.mode === 'config' || STATE.mode === 'config-if') {
+    printLine(`% Already in global configuration mode.`, 'warning');
+    return true;
+  }
+  STATE.mode = 'config';
+  printLine(`Enter configuration commands, one per line. End with CNTL/Z.`, 'output');
+  return true;
+}
+
+function cmdExit(tokens) {
+  if (STATE.mode === 'config-if') {
+    STATE.mode = 'config'; STATE.currentIf = '';
+    return true;
+  }
+  if (STATE.mode === 'cluster-group') {
+    STATE.mode = 'config'; STATE.clusterGroup = '';
+    return true;
+  }
+  if (STATE.mode === 'config') {
+    STATE.mode = 'privileged';
+    printLine(`% Exiting global configuration mode.`, 'output');
+    return true;
+  }
+  if (STATE.mode === 'privileged') {
+    STATE.mode = 'user';
+    printLine(`% Logging out.`, 'output');
+    return true;
+  }
+  printLine(`% Nothing to exit.`, 'warning');
+  return true;
+}
+
+function cmdInterface(tokens) {
+  if (tokens.length < 2) { printLine(`% Incomplete command.`, 'error'); return true; }
+  const iface = normalizeIface(tokens.slice(1).join(' '));
+  STATE.currentIf = iface;
+  STATE.mode = 'config-if';
+  if (!STATE.runningConfig.interfaces[iface]) STATE.runningConfig.interfaces[iface] = {};
+  printLine(``, 'output');
+  return true;
+}
+
+function normalizeIface(s) {
+  return s
+    .replace(/gi(gabitethernet)?(\d[\d/]*)/i, 'GigabitEthernet$2')
+    .replace(/po(rt-channel)?(\d[\d.]*)/i, 'Port-channel$2')
+    .replace(/ma(nagement)?(\d[\d/]*)/i, 'Management$2')
+    .replace(/tu(nnel)?(\d+)/i, 'Tunnel$2')
+    || s;
+}
+
+function cmdClusterGroup(tokens) {
+  if (tokens[1] === 'group') {
+    const name = tokens[2];
+    if (!name) { printLine(`% Specify cluster group name.`, 'error'); return true; }
+    STATE.clusterGroup = name.toUpperCase();
+    STATE.runningConfig.cluster.group = STATE.clusterGroup;
+    STATE.mode = 'cluster-group';
+    printLine(``, 'output');
+    return true;
+  }
+  if (tokens[1] === 'master' || tokens[1] === 'control-node') {
+    const unit = tokens.slice(3).join(' ');
+    STATE._lastShow = 'cluster_master';
+    printLine(``, 'output');
+    printLine(`INFO: Attempting to elect ${unit || 'this unit'} as cluster master/control node...`, 'info');
+    printLine(`      Wait for convergence. Check 'show cluster info'.`, 'output');
+    return true;
+  }
+  printLine(`% Incomplete cluster command.`, 'error');
+  return true;
+}
+
+function cmdClusterSub(tokens, raw) {
+  const sub = tokens[0];
+  const rest = tokens.slice(1);
+
+  if (sub === 'local-unit') {
+    const name = rest[0];
+    if (!name) { printLine(`% Specify unit name (e.g. local-unit ASA1)`, 'error'); return true; }
+    STATE.runningConfig.cluster.localUnit = name.toUpperCase();
+    printLine(``, 'output');
+    return true;
+  }
+  if (sub === 'cluster-interface') {
+    const iface = rest[0];
+    const ipPart = rest.slice(1);
+    if (!iface) { printLine(`% cluster-interface <if> ip <addr> <mask>`, 'error'); return true; }
+    if (ipPart[0] === 'ip' && ipPart[1] && ipPart[2]) {
+      STATE.runningConfig.cluster.cclIp = `${ipPart[1]}/${ipPart[2]}`;
+      printLine(``, 'output');
+    } else if (ipPart[0] === 'ip') {
+      printLine(`% Specify IP address and mask.`, 'error');
+    } else {
+      STATE.runningConfig.cluster.cclIf = iface;
+      printLine(``, 'output');
+    }
+    return true;
+  }
+  if (sub === 'priority') {
+    const p = rest[0];
+    if (!p || isNaN(p) || +p < 1 || +p > 100) {
+      printLine(`% Priority must be 1-100.`, 'error'); return true;
+    }
+    STATE.runningConfig.cluster.priority = p;
+    printLine(``, 'output');
+    return true;
+  }
+  if (sub === 'key') {
+    const k = rest[0];
+    if (!k) { printLine(`% Specify authentication key.`, 'error'); return true; }
+    STATE.runningConfig.cluster.key = k;
+    printLine(``, 'output');
+    return true;
+  }
+  if (sub === 'enable') {
+    if (rest[0] === 'noconfirm') {
+      STATE.runningConfig.cluster.enabled = true;
+      printLine(``, 'output');
+      printLine(`INFO: Cluster join initiated. Unit will attempt to contact control unit...`, 'info');
+      printLine(`INFO: This unit will be a ${STATE.runningConfig.cluster.priority === '1' ? 'master/control' : 'slave/data'} unit (priority ${STATE.runningConfig.cluster.priority || '?'}).`, 'info');
+      simulateClusterJoin();
+      return true;
+    }
+    // prompt confirm
+    printLine(`WARNING: This will reload the appliance. [confirm]`, 'warning');
+    printLine(`(Use 'enable noconfirm' to skip confirmation)`, 'output');
+    STATE.runningConfig.cluster.enabled = true;
+    simulateClusterJoin();
+    return true;
+  }
+  if (sub === 'no' && rest[0] === 'enable') {
+    STATE.runningConfig.cluster.enabled = false;
+    printLine(`INFO: Cluster disabled on this unit.`, 'warning');
+    return true;
+  }
+  if (sub === 'interface-mode') {
+    const m = rest[0];
+    if (m === 'individual') {
+      STATE.runningConfig.cluster.ifaceMode = 'individual';
+      printLine(`INFO: Switched to individual interface mode.`, 'info');
+      printLine(`      Data-path interfaces will now use per-unit IP addresses.`, 'output');
+    } else if (m === 'spanned') {
+      STATE.runningConfig.cluster.ifaceMode = 'spanned';
+      printLine(`INFO: Switched to spanned EtherChannel mode (default).`, 'info');
+    } else {
+      printLine(`% interface-mode [ individual | spanned ]`, 'error');
+    }
+    return true;
+  }
+  if (sub === 'replication') {
+    printLine(`INFO: Cluster connection replication setting acknowledged.`, 'info');
+    return true;
+  }
+  if (sub === 'health-check') {
+    printLine(`INFO: Cluster health-check configured.`, 'info');
+    return true;
+  }
+  if (sub === 'unit') {
+    printLine(`INFO: Cluster unit configuration acknowledged.`, 'info');
+    return true;
+  }
+  printLine(`% Unrecognized cluster group sub-command: '${sub}'`, 'error');
+  printLine(`   Valid: local-unit, cluster-interface, priority, key, enable, interface-mode, replication, health-check`, 'output');
+  return true;
+}
+
+function cmdHostname(tokens) {
+  const h = tokens[1];
+  if (!h) { printLine(`% hostname <name>`, 'error'); return true; }
+  STATE.hostname = h;
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdNameif(tokens) {
+  const name = tokens[1];
+  if (!name) { printLine(`% nameif <name>`, 'error'); return true; }
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  STATE.runningConfig.interfaces[STATE.currentIf].nameif = name.toUpperCase();
+  printLine(`INFO: Security level set to 0 by default for ${name.toUpperCase()}.`, 'output');
+  printLine(`      (Use 'security-level' to change)`, 'output');
+  return true;
+}
+
+function cmdIp(tokens) {
+  if (tokens[1] === 'address') {
+    const ip = tokens[2]; const mask = tokens[3];
+    if (!ip) { printLine(`% ip address <addr> <mask> [cluster-pool <name>]`, 'error'); return true; }
+    if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+    const ifcfg = STATE.runningConfig.interfaces[STATE.currentIf];
+    ifcfg.ip = ip;
+    if (mask) ifcfg.mask = mask;
+    // Cluster pool
+    const poolIdx = tokens.findIndex(t => t === 'cluster-pool');
+    if (poolIdx !== -1 && tokens[poolIdx+1]) {
+      ifcfg.clusterPool = tokens[poolIdx+1];
+      printLine(``, 'output');
+      printLine(`INFO: Cluster IP pool '${tokens[poolIdx+1]}' assigned to ${STATE.currentIf}.`, 'info');
+    } else {
+      printLine(``, 'output');
+    }
+    return true;
+  }
+  printLine(`% ip address <addr> <mask>`, 'error');
+  return true;
+}
+
+function cmdSecLevel(tokens) {
+  const lvl = tokens[1];
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  STATE.runningConfig.interfaces[STATE.currentIf].secLevel = lvl || '0';
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdChannelGroup(tokens) {
+  const grp = tokens[1]; const mode = tokens[3] || 'on';
+  if (!grp) { printLine(`% channel-group <n> mode [active|passive|on]`, 'error'); return true; }
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  STATE.runningConfig.interfaces[STATE.currentIf].channelGroup = grp;
+  STATE.runningConfig.interfaces[STATE.currentIf].channelMode = mode;
+  const po = `Port-channel${grp}`;
+  if (!STATE.runningConfig.interfaces[po]) STATE.runningConfig.interfaces[po] = {};
+  STATE.runningConfig.portchannels[grp] = STATE.runningConfig.portchannels[grp] || { members: [] };
+  STATE.runningConfig.portchannels[grp].members.push(STATE.currentIf);
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdMtu(tokens) {
+  const size = tokens[1];
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  STATE.runningConfig.interfaces[STATE.currentIf].mtu = size;
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdShutdown(tokens) {
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  const shut = tokens[0] !== 'no';
+  STATE.runningConfig.interfaces[STATE.currentIf].shutdown = shut;
+  if (!shut) printLine(`INFO: Interface ${STATE.currentIf} is now up.`, 'info');
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdIntMisc(tokens) {
+  if (!STATE.currentIf) { printLine(`% Not in interface context.`, 'error'); return true; }
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdNo(tokens) {
+  if (tokens[1] === 'shutdown') return cmdShutdown(tokens);
+  if (tokens[1] === 'enable' && STATE.mode === 'cluster-group') {
+    STATE.runningConfig.cluster.enabled = false;
+    printLine(`INFO: Cluster disabled.`, 'warning');
+    return true;
+  }
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdCrypto(tokens) {
+  if (!STATE.runningConfig.crypto) STATE.runningConfig.crypto = {};
+  const sub = tokens[1];
+  if (sub === 'ikev2') {
+    if (tokens[2] === 'enable' && tokens[3]) {
+      STATE.runningConfig.crypto.ikev2Outside = true;
+      printLine(`INFO: IKEv2 enabled on ${tokens[3]}.`, 'info');
+      return true;
+    }
+    if (tokens[2] === 'policy') {
+      STATE.runningConfig.crypto.ikev2Policy = tokens[3] || '10';
+      printLine(`INFO: IKEv2 policy ${STATE.runningConfig.crypto.ikev2Policy} created.`, 'info');
+      return true;
+    }
+  }
+  if (sub === 'map') {
+    if (tokens[tokens.length-1] === 'interface') {
+      STATE.runningConfig.crypto.mapApplied = true;
+      printLine(`INFO: Crypto map applied to ${tokens[tokens.length-2] || 'interface'}.`, 'info');
+      return true;
+    }
+    printLine(``, 'output');
+    return true;
+  }
+  if (sub === 'ipsec') {
+    printLine(`INFO: IPSec transform-set configured.`, 'info');
+    return true;
+  }
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdTunnelGroup(tokens) {
+  const peer = tokens[1];
+  STATE.runningConfig.tunnelGroup = peer;
+  printLine(`INFO: Tunnel-group '${peer}' configured.`, 'info');
+  return true;
+}
+
+function cmdGenericSave(tokens) {
+  printLine(``, 'output');
+  return true;
+}
+
+function cmdShow(tokens) {
+  const sub = tokens.slice(1).join(' ');
+  printLine(``, 'output');
+  if (sub.startsWith('cluster info')) {
+    STATE._lastShow = 'cluster_info';
+    printClusterInfo();
+  } else if (sub.startsWith('cluster history')) {
+    STATE._lastShow = 'cluster_history';
+    printClusterHistory();
+  } else if (sub.startsWith('running-config cluster') || sub.startsWith('run cluster')) {
+    STATE._lastShow = 'run_cluster';
+    printRunCluster();
+  } else if (sub.startsWith('interface po') || sub.startsWith('interface port-channel1')) {
+    STATE._lastShow = 'iface_po1';
+    printIfacePO1();
+  } else if (sub.startsWith('conn count') || sub.startsWith('conn')) {
+    STATE._lastShow = 'conn_count';
+    printLine(`2587 in use, 71342 most used`, 'output');
+  } else if (sub.startsWith('version')) {
+    printVersion();
+  } else if (sub.startsWith('running-config') || sub === 'run') {
+    printRunConfig();
+  } else if (sub.startsWith('interface')) {
+    printIfaceShow(sub.replace(/^interface\s+/,''));
+  } else if (sub.startsWith('ip')) {
+    printLine(`System IP Addresses:`, 'output');
+    Object.entries(STATE.runningConfig.interfaces).forEach(([k,v])=>{
+      if (v.ip) printLine(`Interface ${k.padEnd(24)} IP address ${v.ip}/${v.mask||'?'}  ${v.nameif||''}`, 'output');
+    });
+  } else {
+    printLine(`% 'show ${sub}' - output not simulated in this lab.`, 'warning');
+    printLine(`  Supported: show cluster info/history, show running-config [cluster],`, 'output');
+    printLine(`             show interface, show conn, show version, show ip`, 'output');
+  }
+  return true;
+}
+
+function cmdDebug(tokens) {
+  const sub = tokens.slice(1).join(' ');
+  STATE._lastShow = 'debug_cluster';
+  printLine(`INFO: Debug output (simulated):`, 'info');
+  printLine(`[CLUSTER][DEBUG] CCL hello received from 192.168.1.2 (ASA2)`, 'output');
+  printLine(`[CLUSTER][DEBUG] Join request from ASA2 accepted, priority=10`, 'output');
+  printLine(`[CLUSTER][DEBUG] State sync complete. 3847 connections replicated.`, 'output');
+  printLine(`[CLUSTER][DEBUG] Master election: ASA1 wins (priority 1 < 10).`, 'success');
+  return true;
+}
+
+function cmdWrite() {
+  printLine(`Building configuration...`, 'output');
+  printLine(`Cryptochecksum: a3d5f7b9 11e2c4a8 06b3d1f0 9a7e5c2d`, 'output');
+  printLine(``, 'output');
+  printLine(`3456 bytes copied in 1.210 secs (3456 bytes/sec)`, 'success');
+  return true;
+}
+
+function cmdClear() {
+  document.getElementById('terminal-output').innerHTML = '';
+  printBanner();
+  return true;
+}
+
+// ─── SHOW OUTPUT PRINTERS ────────────────────────
+function printClusterInfo() {
+  const rc = STATE.runningConfig.cluster;
+  const grp = rc.group || 'N/A'; const lu = rc.localUnit || 'N/A';
+  const p = rc.priority || '?'; const en = rc.enabled;
+  printLine(`Cluster ${grp}: ${en ? 'Enabled' : 'Disabled'}`, en ? 'success' : 'error');
+  printLine(`    This unit: ${lu}    Interface mode: ${rc.ifaceMode || 'spanned'}`, 'output');
+  printLine(`    Cluster CCL : ${rc.cclIp || 'not set'}`, 'output');
+  printLine(`    Priority    : ${p}`, 'output');
+  printLine(`    Key         : ${rc.key ? '*'.repeat(rc.key.length) : 'not set'}`, 'output');
+  printLine(``, 'output');
+  if (en) {
+    const isMaster = rc.priority === '1';
+    printLine(`Unit name     State           Role      Priority`, 'info');
+    printLine(`-----------   -----------     --------  --------`, 'output');
+    printLine(`${(lu||'?').padEnd(14)}MASTER/DATA     ${isMaster?'MASTER':'SLAVE'}     ${p}`, isMaster ? 'success' : 'output');
+    if (!isMaster) {
+      printLine(`ASA1          MASTER          MASTER    1`, 'success');
+    } else {
+      printLine(`ASA2          DATA            SLAVE     10         (if joined)`, 'output');
+    }
+  }
+  printLine(``, 'output');
+}
+
+function printClusterHistory() {
+  printLine(`Timestamp            Event`, 'info');
+  printLine(`-------------------  --------------------------------------------------`, 'output');
+  printLine(`Mar 08 10:00:01      Cluster enable command issued on ASA1`, 'output');
+  printLine(`Mar 08 10:00:03      CCL interface Port-channel1 is UP`, 'success');
+  printLine(`Mar 08 10:00:05      Master election started`, 'output');
+  printLine(`Mar 08 10:00:06      ASA1 elected as master (priority 1)`, 'success');
+  printLine(`Mar 08 10:00:08      ASA2 joined as data unit (priority 10)`, 'output');
+  printLine(`Mar 08 10:00:10      Config sync complete to ASA2`, 'success');
+  printLine(`Mar 08 10:02:15      Connection count: 0 (normal at startup)`, 'output');
+  printLine(``, 'output');
+}
+
+function printRunCluster() {
+  const rc = STATE.runningConfig.cluster;
+  printLine(`cluster group ${rc.group || '!!! NOT SET !!!'}`, rc.group ? 'output' : 'error');
+  printLine(` local-unit ${rc.localUnit || '!!! NOT SET !!!'}`, rc.localUnit ? 'output' : 'error');
+  if (rc.cclIp) {
+    const [ip, mask] = rc.cclIp.split('/');
+    printLine(` cluster-interface Port-channel1 ip ${ip} ${mask}`, 'output');
+  } else {
+    printLine(` ! cluster-interface NOT configured`, 'error');
+  }
+  if (rc.priority) printLine(` priority ${rc.priority}`, 'output');
+  if (rc.key) printLine(` key *****`, 'output');
+  if (rc.ifaceMode) printLine(` interface-mode ${rc.ifaceMode}`, 'output');
+  if (rc.enabled) printLine(` enable noconfirm`, 'success');
+  printLine(`!`, 'output');
+  printLine(``, 'output');
+}
+
+function printIfacePO1() {
+  const iface = STATE.runningConfig.interfaces['Port-channel1'] || {};
+  printLine(`Interface Port-channel1 "", is ${iface.shutdown===false||!iface.shutdown ? 'up, line protocol is up' : 'administratively down'}`, iface.shutdown!==true ? 'success' : 'error');
+  printLine(`  Hardware is EtherChannel, BW 20000 Mbps, DLY 10 usec`, 'output');
+  printLine(`  MTU ${iface.mtu||'1500'} bytes, IP address ${iface.ip||'unassigned'}`, 'output');
+  printLine(`  Members in this channel: ${iface.channelGroup ? 'Gig0/8' : 'None'}`, 'output');
+  printLine(`  LACP mode: active`, 'output');
+  printLine(`  0 packets input, 0 bytes; 0 no buffer`, 'output');
+  printLine(``, 'output');
+}
+
+function printIfaceShow(name) {
+  const key = normalizeIface(name);
+  const iface = STATE.runningConfig.interfaces[key];
+  if (!iface) {
+    printLine(`% Interface ${name} not found or not configured.`, 'warning');
+    return;
+  }
+  printLine(`Interface ${key} "${iface.nameif||''}", is ${iface.shutdown ? 'admin down' : 'up, line protocol is up'}`, 'output');
+  printLine(`  IP address ${iface.ip||'unassigned'} ${iface.mask||''}`, 'output');
+  printLine(`  MTU ${iface.mtu||'1500'} bytes`, 'output');
+  if (iface.channelGroup) printLine(`  Member of Port-channel${iface.channelGroup} (${iface.channelMode||'on'} mode)`, 'info');
+}
+
+function printRunConfig() {
+  printLine(`: Saved`, 'output'); printLine(``, 'output');
+  printLine(`ASA Version 9.16(1)`, 'info');
+  printLine(`!`, 'output');
+  printLine(`hostname ${STATE.hostname}`, 'output');
+  printLine(`!`, 'output');
+  Object.entries(STATE.runningConfig.interfaces).forEach(([k,v]) => {
+    printLine(`interface ${k}`, 'output');
+    if (v.nameif) printLine(` nameif ${v.nameif}`, 'output');
+    if (v.secLevel) printLine(` security-level ${v.secLevel}`, 'output');
+    if (v.ip) printLine(` ip address ${v.ip} ${v.mask||''}`, 'output');
+    if (v.mtu) printLine(` mtu ${v.mtu}`, 'output');
+    if (v.channelGroup) printLine(` channel-group ${v.channelGroup} mode ${v.channelMode||'on'}`, 'output');
+    if (v.shutdown) printLine(` shutdown`, 'output');
+    printLine(`!`, 'output');
+  });
+  printLine(``, 'output');
+}
+
+function printVersion() {
+  printLine(`Cisco Adaptive Security Appliance Software Version 9.16(1)`, 'info');
+  printLine(`Device Manager Version 7.16(1)`, 'output');
+  printLine(``, 'output');
+  printLine(`Compiled on Mon 27-Sep-21 04:14 GMT by builders`, 'output');
+  printLine(`System image file is "disk0:/asa9161-smp-k8.bin"`, 'output');
+  printLine(``, 'output');
+  printLine(`Hardware:   ASA5555`, 'output');
+  printLine(``, 'output');
+}
+
+function simulateClusterJoin() {
+  const lines = [
+    `INFO: Starting cluster join sequence...`,
+    `INFO: CCL interface Port-channel1 checking...`,
+    `INFO: Sending cluster hello on CCL...`,
+    `INFO: Waiting for master response...`,
+    `SUCCESS: Cluster join complete. This unit is ${STATE.runningConfig.cluster.priority==='1'?'MASTER (control node)':'DATA (slave)'}`,
+  ];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < lines.length) {
+      printLine(lines[i], i === lines.length-1 ? 'success' : 'info');
+      i++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 400);
+}
+
+// ─── CONTEXT HELP ────────────────────────────────
+const CONTEXT_HINTS = {
+  user: ['enable', 'show version', 'show clock', 'show ip', 'exit', '?'],
+  privileged: ['configure terminal', 'show cluster info', 'show cluster history',
+    'show running-config', 'show version', 'show interface',
+    'debug cluster', 'write memory', 'copy running-config startup-config',
+    'cluster master unit', 'disable', 'exit'],
+  config: ['cluster group <name>', 'interface <type><n>',
+    'hostname <name>', 'access-list', 'crypto ikev2 enable',
+    'tunnel-group <peer> type ipsec-l2l', 'no <command>', 'end'],
+  'cluster-group': ['local-unit <name>', 'cluster-interface <if> ip <addr> <mask>',
+    'priority <1-100>', 'key <string>', 'enable noconfirm',
+    'interface-mode individual', 'interface-mode spanned',
+    'replication delay', 'health-check', 'no enable', 'exit'],
+  'config-if': ['nameif <name>', 'ip address <addr> <mask>',
+    'security-level <0-100>', 'channel-group <n> mode [active|passive|on]',
+    'mtu <bytes>', 'shutdown', 'no shutdown', 'description <text>',
+    'speed', 'duplex', 'exit'],
+};
+
+function showContextHelp(input) {
+  const hints = CONTEXT_HINTS[STATE.mode] || CONTEXT_HINTS['user'];
+  printLine(``, 'output');
+  printLine(`Available commands in ${STATE.mode} mode:`, 'info');
+  hints.forEach(h => printLine(`  ${h}`, 'output'));
+  printLine(``, 'output');
+  printLine(`Press TAB for autocomplete. Type partial command + ? for inline help.`, 'comment');
+}
+
+// ─── AUTOCOMPLETE ────────────────────────────────
+const AC_POOL = {
+  user: ['enable', 'show version', 'show clock', 'exit'],
+  privileged: ['configure terminal', 'conf t', 'show cluster info', 'show cluster history',
+    'show running-config cluster', 'show running-config', 'show interface',
+    'show version', 'show conn count', 'show ip', 'debug cluster',
+    'write memory', 'cluster master unit', 'disable', 'exit', 'clear'],
+  config: [
+    'cluster group ASACLUSTER',
+    'interface GigabitEthernet0/0', 'interface GigabitEthernet0/1',
+    'interface GigabitEthernet0/8', 'interface Port-channel1',
+    'interface Port-channel2', 'interface Management0/0',
+    'hostname ', 'no cluster group', 'crypto ikev2 enable outside',
+    'crypto ikev2 policy 10', 'crypto map CMAP 10 set peer',
+    'tunnel-group 10.0.0.1 type ipsec-l2l',
+    'access-list OUTSIDE_IN extended permit',
+    'end', 'exit'],
+  'cluster-group': [
+    'local-unit ASA1', 'local-unit ASA2',
+    'cluster-interface Port-channel1 ip 192.168.1.1 255.255.255.0',
+    'cluster-interface Port-channel1 ip 192.168.1.2 255.255.255.0',
+    'priority 1', 'priority 10',
+    'key cisco123', 'key Cisco@1234',
+    'enable noconfirm',
+    'interface-mode individual', 'interface-mode spanned',
+    'replication delay 4 interface OUTSIDE',
+    'health-check holdtime 3',
+    'no enable', 'exit'],
+  'config-if': [
+    'nameif OUTSIDE', 'nameif INSIDE', 'nameif DMZ', 'nameif CCL',
+    'ip address 192.168.1.1 255.255.255.0',
+    'ip address 10.0.0.1 255.255.255.0 cluster-pool OUTSIDE_POOL',
+    'security-level 0', 'security-level 100', 'security-level 50',
+    'channel-group 1 mode active', 'channel-group 2 mode active',
+    'channel-group 1 mode passive', 'channel-group 1 mode on',
+    'mtu 1600', 'mtu 1500',
+    'no shutdown', 'shutdown',
+    'description CCL link', 'exit'],
+};
+
+function getACSuggestions(partial) {
+  const pool = AC_POOL[STATE.mode] || AC_POOL['user'];
+  const pl = partial.toLowerCase();
+  return pool.filter(c => c.toLowerCase().startsWith(pl)).slice(0, 10);
+}
+
+// ─── STEP CHECKER ────────────────────────────────
+function checkSteps() {
+  const sc = SCENARIOS[STATE.scenario];
+  if (!sc) return;
+  sc.steps.forEach(step => {
+    if (step.check(STATE)) STATE.stepsDone.add(step.id);
+  });
+  renderSteps();
+  // Check if all done
+  if (sc.steps.every(s => STATE.stepsDone.has(s.id))) {
+    if (!STATE.completedScenarios.has(STATE.scenario)) {
+      STATE.completedScenarios.add(STATE.scenario);
+      STATE.score += 100 + STATE.streak * 5;
+      document.getElementById('score-val').textContent = STATE.score;
+      document.getElementById(`sc-${STATE.scenario}`).classList.add('done');
+      setTimeout(() => {
+        printLine(``, 'output');
+        printLine(`════════════════════════════════════════`, 'banner');
+        printLine(`  LAB COMPLETE! +${100 + STATE.streak * 5} points`, 'banner');
+        printLine(`  All objectives achieved. Great work!`, 'success');
+        printLine(`════════════════════════════════════════`, 'banner');
+        printLine(`  Type 'loadscenario N' or click a Lab in the sidebar.`, 'output');
+        printLine(``, 'output');
+      }, 200);
+    }
+    updateProgress();
+  }
+}
+
+function renderSteps() {
+  const sc = SCENARIOS[STATE.scenario];
+  const el = document.getElementById('obj-steps');
+  el.innerHTML = sc.steps.map(s => 
+    `<span class="obj-step ${STATE.stepsDone.has(s.id) ? 'done' : ''}">${STATE.stepsDone.has(s.id) ? '✓ ' : ''}${s.label}</span>`
+  ).join('');
+}
+
+function updateProgress() {
+  const pct = Math.round(STATE.completedScenarios.size / SCENARIOS.length * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
+
+// ─── UTILITIES ───────────────────────────────────
+function addStreak(success) {
+  if (success) {
+    STATE.streak++;
+    STATE.score += 5;
+  } else {
+    STATE.streak = 0;
+  }
+  document.getElementById('streak-val').textContent = STATE.streak;
+  document.getElementById('score-val').textContent = STATE.score;
+}
+
+function getPrompt() {
+  const h = STATE.hostname;
+  switch(STATE.mode) {
+    case 'user': return `${h}>`;
+    case 'privileged': return `${h}#`;
+    case 'config': return `${h}(config)#`;
+    case 'config-if': return `${h}(config-if)#`;
+    case 'cluster-group': return `${h}(cfg-cluster)#`;
+    default: return `${h}#`;
+  }
+}
+
+function updateUI() {
+  document.getElementById('prompt-label').textContent = getPrompt();
+  const badge = document.getElementById('mode-badge');
+  badge.className = 'mode-badge';
+  if (STATE.mode === 'user') { badge.classList.add('user'); badge.textContent = 'USER MODE'; }
+  else if (STATE.mode === 'privileged') { badge.classList.add('priv'); badge.textContent = 'PRIVILEGED'; }
+  else { badge.classList.add('config'); badge.textContent = STATE.mode.toUpperCase().replace('-',' '); }
+}
+
+function printLine(text, cls='output') {
+  const el = document.getElementById('terminal-output');
+  const span = document.createElement('span');
+  span.className = `line ${cls}`;
+  span.textContent = text;
+  el.appendChild(span);
+  el.appendChild(document.createTextNode('\n'));
+  el.scrollTop = el.scrollHeight;
+}
+
+function printBanner() {
+  const lines = [
+    ``,
+    `  ██████╗██╗███████╗ ██████╗  ██████╗      █████╗ ███████╗ █████╗`,
+    `  ██╔════╝██║██╔════╝██╔════╝██╔═══██╗    ██╔══██╗██╔════╝██╔══██╗`,
+    `  ██║     ██║███████╗██║     ██║   ██║    ███████║███████╗███████║`,
+    `  ██║     ██║╚════██║██║     ██║   ██║    ██╔══██║╚════██║██╔══██║`,
+    `  ╚██████╗██║███████║╚██████╗╚██████╔╝    ██║  ██║███████║██║  ██║`,
+    `   ╚═════╝╚═╝╚══════╝ ╚═════╝ ╚═════╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝`,
+    ``,
+    `         CLUSTER TRAINER  ·  CCIE Security Lab Practice`,
+    `         ───────────────────────────────────────────────`,
+    `         ASA 9.x / Firepower 4100/9300 Cluster CLI Emulator`,
+    ``,
+    `  Type 'enable' to enter privileged mode.`,
+    `  Type '?' or press TAB for help and autocompletion.`,
+    `  Select a lab scenario from the sidebar to begin.`,
+    ``,
+  ];
+  lines.forEach((l, i) => {
+    const cls = (i > 0 && i < 8) ? 'banner' : 'info';
+    printLine(l, cls);
+  });
+}
+
+// ─── SCENARIO LOADER ─────────────────────────────
+function loadScenario(idx) {
+  STATE.scenario = idx;
+  STATE.stepsDone = new Set();
+  STATE.mode = 'user';
+  STATE.currentIf = '';
+  STATE.clusterGroup = '';
+  STATE.runningConfig = { cluster: {}, interfaces: {}, portchannels: {} };
+  STATE._lastShow = null;
+  STATE.hostname = 'ciscoasa';
+
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`sc-${idx}`)?.classList.add('active');
+
+  document.getElementById('terminal-output').innerHTML = '';
+  printBanner();
+
+  const sc = SCENARIOS[idx];
+  document.getElementById('objective-text').textContent = sc.objective;
+  renderSteps();
+  updateUI();
+
+  printLine(``, 'output');
+  printLine(`═══ LAB ${String(idx+1).padStart(2,'0')}: ${sc.title.toUpperCase()} ═══`, 'banner');
+  printLine(sc.objective, 'info');
+  printLine(``, 'output');
+
+  document.getElementById('cmd-input').focus();
+}
+
+function insertCmd(cmd) {
+  const inp = document.getElementById('cmd-input');
+  inp.value = cmd;
+  inp.focus();
+  showHint(cmd);
+}
+
+// ─── AUTOCOMPLETE UI ─────────────────────────────
+let acVisible = false;
+let acSelected = -1;
+let acItems = [];
+
+function showAC(suggestions, input) {
+  const box = document.getElementById('autocomplete-box');
+  if (!suggestions.length) { hideAC(); return; }
+  acItems = suggestions;
+  acSelected = -1;
+  box.innerHTML = suggestions.map((s,i) =>
+    `<div class="ac-item" data-i="${i}" onclick="pickAC(${i})">${s}</div>`
+  ).join('');
+  const inp = document.getElementById('cmd-input');
+  const rect = inp.getBoundingClientRect();
+  box.style.left = rect.left + 'px';
+  box.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+  box.style.display = 'block';
+  acVisible = true;
+}
+
+function hideAC() {
+  document.getElementById('autocomplete-box').style.display = 'none';
+  acVisible = false; acSelected = -1; acItems = [];
+}
+
+function pickAC(i) {
+  const inp = document.getElementById('cmd-input');
+  inp.value = acItems[i];
+  hideAC();
+  inp.focus();
+  showHint(acItems[i]);
+}
+
+function acMove(dir) {
+  const items = document.querySelectorAll('.ac-item');
+  if (!items.length) return;
+  acSelected = Math.max(-1, Math.min(items.length-1, acSelected + dir));
+  items.forEach((el, i) => el.classList.toggle('selected', i === acSelected));
+}
+
+function showHint(val) {
+  const hints = {
+    'cluster group': 'cluster group <name>',
+    'local-unit': 'local-unit <unit-name>',
+    'cluster-interface': 'cluster-interface <if> ip <addr> <mask>',
+    'priority': 'priority <1-100> (lower = higher chance of master)',
+    'key': 'key <preshared-key>',
+    'enable noconfirm': 'Enables cluster without reload confirmation',
+    'channel-group': 'channel-group <n> mode [active|passive|on]',
+    'nameif': 'nameif <logical-name>',
+    'ip address': 'ip address <x.x.x.x> <mask> [cluster-pool <pool>]',
+    'interface-mode': 'interface-mode [individual|spanned]',
+  };
+  const key = Object.keys(hints).find(k => val.toLowerCase().includes(k.toLowerCase()));
+  document.getElementById('hint-text').textContent = key ? hints[key] : '';
+}
+
+// ─── EVENT LISTENERS ─────────────────────────────
+document.getElementById('cmd-input').addEventListener('keydown', e => {
+  const inp = e.target;
+
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    hideAC();
+    processCommand(inp.value);
+    inp.value = '';
+    document.getElementById('hint-text').textContent = '';
+    return;
+  }
+
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    if (acVisible && acSelected >= 0) {
+      pickAC(acSelected);
+    } else {
+      const sugg = getACSuggestions(inp.value);
+      if (sugg.length === 1) {
+        inp.value = sugg[0] + ' ';
+        hideAC();
+      } else if (sugg.length > 1) {
+        showAC(sugg, inp.value);
+      }
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (acVisible) { acMove(-1); return; }
+    STATE.histIdx = Math.min(STATE.history.length-1, STATE.histIdx+1);
+    if (STATE.histIdx >= 0) inp.value = STATE.history[STATE.histIdx] || '';
+    return;
+  }
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (acVisible) { acMove(1); return; }
+    STATE.histIdx = Math.max(-1, STATE.histIdx-1);
+    inp.value = STATE.histIdx >= 0 ? STATE.history[STATE.histIdx] : '';
+    return;
+  }
+
+  if (e.key === 'Escape') { hideAC(); return; }
+
+  if (e.ctrlKey && e.key === 'c') {
+    e.preventDefault();
+    printLine(`${getPrompt()} ${inp.value}`, 'prompt-line');
+    printLine(``, 'output');
+    inp.value = '';
+    hideAC();
+    return;
+  }
+
+  if (e.ctrlKey && e.key === 'l') {
+    e.preventDefault();
+    cmdClear();
+    inp.value = '';
+    return;
+  }
+});
+
+document.getElementById('cmd-input').addEventListener('input', e => {
+  const val = e.target.value;
+  if (val.length > 1) {
+    const sugg = getACSuggestions(val);
+    if (sugg.length > 0 && sugg[0] !== val) showAC(sugg, val);
+    else hideAC();
+  } else {
+    hideAC();
+  }
+  showHint(val);
+});
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('autocomplete-box').contains(e.target) &&
+      e.target.id !== 'cmd-input') hideAC();
+});
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  loadScenario(0);
+});
+</script>
+</body>
+</html>
